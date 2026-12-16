@@ -1,0 +1,9 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.7.1+cpu
+torchvision==0.22.1+cpu
+timm>=1.0,<2
+streamlit>=1.40
+numpy<2.2
+pandas
+pillow
+matplotlib
