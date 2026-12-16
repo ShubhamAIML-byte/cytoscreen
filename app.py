@@ -98,8 +98,10 @@ def analyze(img_bytes, mc_samples, tta):
         probs = F.softmax(logits, 1)[0].numpy()
         samples = None
         if mc_samples > 1:
-            enable_dropout(model)  # one batched pass = T independent dropout masks
-            samples = F.softmax(model(x.repeat(mc_samples, 1, 1, 1)), 1).numpy()
+            enable_dropout(model)  # batched passes: each row gets its own dropout mask
+            chunks = [F.softmax(model(x.repeat(n, 1, 1, 1)), 1)
+                      for n in [5] * (mc_samples // 5) + ([mc_samples % 5] if mc_samples % 5 else [])]
+            samples = torch.cat(chunks).numpy()  # small chunks keep memory low on 1 GB hosts
             model.eval()
     if samples is None:
         return probs, None, float(_entropy(probs)), None
@@ -186,7 +188,7 @@ with st.sidebar:
             c2.metric("AUC", f"{tm.get('auc', 0):.3f}")
     st.divider()
     st.subheader("⚙️ Inference")
-    mc_samples = st.slider("MC-dropout passes", 1, 50, 20,
+    mc_samples = st.slider("MC-dropout passes", 1, 50, 10,
                            help="Stochastic forward passes used to estimate uncertainty. 1 = off.")
     tta = st.toggle("Test-time augmentation (flips)", value=True)
     default_thr = float(cfg.get("entropy_threshold", 0.6)) if cfg else 0.6
