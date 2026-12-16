@@ -24,7 +24,7 @@ const fmtPct = v => `${(v * 100).toFixed(1)}%`;
 const PLOT_CFG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"] };
 
 const S = { cfg: null, W: null, b: null, K: 5, D: 2048, HW: 49, session: null, cells: [], sel: null,
-            explain: {}, showModelView: false, filter: null, onlyReferred: false, sort: ["entropy", -1] };
+            explain: {}, errors: [], showModelView: false, filter: null, onlyReferred: false, sort: ["entropy", -1] };
 const ctl = () => ({ mc: +$("#mc").value, tta: $("#tta").checked, thr: +$("#thr").value,
                      alpha: +$("#alpha").value, cmap: $("#cmap").value });
 
@@ -65,7 +65,7 @@ const queue = [];
 let busy = false;
 async function addFiles(fileList) {
   for (const f of fileList) {
-    if (!/\.(bmp|png|jpe?g)$/i.test(f.name) && !/^image\/(bmp|png|jpeg)/.test(f.type)) continue;
+    if (!/\.(bmp|png|jpe?g)$/i.test(f.name) && !/^image\/(bmp|png|jpeg)/.test(f.type)) { S.errors.push(`${f.name} (unsupported type)`); continue; }
     const id = `${f.name}#${f.size}#${f.lastModified}`;
     if (S.cells.some(c => c.id === id) || queue.some(q => q.id === id)) continue;
     queue.push({ id, file: f });
@@ -80,14 +80,16 @@ async function processQueue() {
     updateQueueLabel();
     const { id, file } = queue.shift();
     try { S.cells.push(await runCell(id, file)); if (!S.sel) S.sel = id; }
-    catch (e) { console.error(e); $("#queue").textContent = `Could not read ${file.name}: ${e.message}`; }
+    catch (e) { console.error(e); S.errors.push(file.name); }
     renderAll();
     await new Promise(r => setTimeout(r, 0));
   }
   busy = false; updateQueueLabel();
 }
 function updateQueueLabel() {
-  $("#queue").textContent = queue.length ? `Analysing… ${queue.length} image(s) in queue` + (S.session ? "" : " (waiting for model)") : "";
+  const q = queue.length ? `Analysing… ${queue.length} image(s) in queue` + (S.session ? "" : " (waiting for model)") : "";
+  const err = S.errors.length ? `⚠️ Could not read ${S.errors.length} file(s): ${S.errors.join(", ")}` : "";
+  $("#queue").textContent = [q, err].filter(Boolean).join(" · ");
 }
 
 async function runCell(id, file) {
