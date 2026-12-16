@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CytoScreen · Pap Smear Cell Classifier</title>
+  <meta name="description" content="In-browser SIPaKMeD Pap-smear cell classification with uncertainty and Grad-CAM. Images never leave your device." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔬</text></svg>" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">🔬 CytoScreen</div>
+    <p class="muted small">SIPaKMeD 5-class cervical cell classifier, running entirely in your browser.</p>
+
+    <div class="card model-status" id="modelStatus">
+      <div class="row between"><span id="modelLabel">Loading model…</span><span id="modelPct">0%</span></div>
+      <div class="progress"><div id="modelBar"></div></div>
+    </div>
+
+    <div class="metrics2" id="sideMetrics"></div>
+
+    <h3>⚙️ Inference</h3>
+    <label class="ctl">MC-dropout passes <b id="mcVal">30</b>
+      <input type="range" id="mc" min="1" max="100" value="30" />
+      <span class="hint">1 = off. Runs on cached features, so it's instant.</span></label>
+    <label class="switch"><input type="checkbox" id="tta" checked /><span></span> Test-time augmentation (flips)</label>
+    <label class="ctl">Referral threshold (entropy) <b id="thrVal">0.65</b>
+      <input type="range" id="thr" min="0" max="1.61" step="0.01" value="0.65" />
+      <span class="hint">Default = 85th percentile of validation entropy.</span></label>
+
+    <h3>🎨 Grad-CAM</h3>
+    <label class="ctl">Heat-map opacity <b id="alphaVal">0.45</b>
+      <input type="range" id="alpha" min="0" max="1" step="0.05" value="0.45" /></label>
+    <label class="ctl">Colour map
+      <select id="cmap"><option>jet</option><option>turbo</option><option>inferno</option><option>viridis</option><option>magma</option></select></label>
+
+    <div class="note">🔒 Images are processed on your device and never uploaded.</div>
+    <div class="warn">Research prototype. Not a medical device — do not use for diagnosis.</div>
+  </aside>
+
+  <main>
+    <h1>Pap smear single-cell classification</h1>
+    <div class="mobile-settings note">⚙️ Settings (MC dropout, threshold, Grad-CAM) are below the results.</div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="analyze">🔬 Analyze</button>
+      <button class="tab" data-tab="batch">📊 Batch dashboard</button>
+      <button class="tab" data-tab="card">🧠 Model card</button>
+    </nav>
+
+    <section id="tab-analyze" class="tabpane active">
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="files" accept=".bmp,.png,.jpg,.jpeg,image/bmp,image/png,image/jpeg" multiple hidden />
+        <div class="dz-icon">⬆️</div>
+        <div><b>Drop single-cell crops here</b> or click to browse</div>
+        <div class="muted small">BMP · PNG · JPG — as many as you like</div>
+      </label>
+      <div id="queue" class="muted small"></div>
+      <div id="strip" class="strip"></div>
+      <div id="detail"></div>
+    </section>
+
+    <section id="tab-batch" class="tabpane"><div id="batch"></div></section>
+    <section id="tab-card" class="tabpane"><div id="card"></div></section>
+  </main>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

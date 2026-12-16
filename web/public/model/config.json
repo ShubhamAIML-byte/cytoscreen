@@ -1,0 +1,47 @@
+{
+  "model_name": "resnet50",
+  "classes": [
+    "Dyskeratotic",
+    "Koilocytotic",
+    "Metaplastic",
+    "Parabasal",
+    "Superficial-Intermediate"
+  ],
+  "img_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "entropy_threshold": 0.6516729593276978,
+  "test_metrics": {
+    "acc": 0.9527687296416938,
+    "bal_acc": 0.9594936268793042,
+    "f1": 0.9576766255973332,
+    "kappa": 0.9403963312579501,
+    "mcc": 0.9408375004780165,
+    "auc": 0.9968932570054084,
+    "ece": 0.08579687288801524
+  },
+  "test_95CI": {
+    "acc": "[0.921, 0.978]",
+    "f1": "[0.930, 0.979]",
+    "kappa": "[0.900, 0.972]",
+    "auc": "[0.993, 0.999]"
+  },
+  "head_shape": [
+    5,
+    2048
+  ],
+  "drop_rate": 0.3,
+  "feature_map": [
+    2048,
+    7,
+    7
+  ]
+}
