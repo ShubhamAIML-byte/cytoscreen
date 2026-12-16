@@ -46,10 +46,25 @@ def build_model(name, n_classes=5, pretrained=True):
 
 
 def enable_dropout(model):
-    """Turn dropout back on at inference time for Monte-Carlo dropout."""
+    """Turn dropout back on at inference time for Monte-Carlo dropout.
+
+    timm CNNs such as ResNet and EfficientNet apply their head dropout functionally
+    (F.dropout, no nn.Dropout module), so for them a pre-hook on the classifier
+    applies dropout while the classifier is in train mode and the model is in eval
+    mode. model.eval() switches it off again; training is unaffected.
+    """
+    has_module = False
     for m in model.modules():
         if isinstance(m, nn.Dropout):
             m.train()
+            has_module = True
+    p = getattr(model, "drop_rate", 0.0)
+    if not has_module and p and hasattr(model, "get_classifier"):
+        clf = model.get_classifier()
+        if not hasattr(clf, "_mc_hook"):
+            clf._mc_hook = clf.register_forward_pre_hook(
+                lambda mod, inp: (F.dropout(inp[0], p=p, training=mod.training and not model.training),) + tuple(inp[1:]))
+        clf.train()
 
 
 def target_layer(model, name):
