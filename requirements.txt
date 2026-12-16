@@ -2,8 +2,9 @@
 torch==2.10.0+cpu
 torchvision==0.25.0+cpu
 timm>=1.0,<2
-streamlit>=1.40
+streamlit>=1.50
 numpy
 pandas
 pillow
 matplotlib
+plotly
