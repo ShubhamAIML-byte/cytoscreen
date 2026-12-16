@@ -1,9 +1,11 @@
 """CytoScreen - Streamlit app for SIPaKMeD Pap-smear cell classification.
 Run locally:  streamlit run app.py
 """
+import glob
 import io
 import json
 import os
+import tempfile
 
 import matplotlib
 import numpy as np
@@ -45,6 +47,13 @@ def load_model():
     if not os.path.exists(cfg_path):
         return None, None, None
     cfg = json.load(open(cfg_path))
+    parts = sorted(glob.glob(os.path.join(MODEL_DIR, "model.pt.part*")))
+    if not os.path.exists(w_path) and parts:  # GitHub web upload caps files at 25 MB -> rejoin parts
+        w_path = os.path.join(tempfile.gettempdir(), "cytoscreen_model.pt")
+        with open(w_path, "wb") as out:
+            for part in parts:
+                with open(part, "rb") as fh:
+                    out.write(fh.read())
     if not os.path.exists(w_path):  # weights too big for GitHub -> download once
         url = _secret("MODEL_URL")
         if not url:
